@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>เกมเกาะร้าง Deserted Island Adventure</title>
+<style>
+  html, body { margin:0; padding:0; width:100%; height:100%; overflow:hidden; background:#6fd3ff; font-family:"Noto Sans Thai","Trebuchet MS",Arial,sans-serif;
+    -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; touch-action:none; overscroll-behavior:none; position:fixed; inset:0; }
+  #c { display:block; width:100%; height:100%; outline:none; touch-action:none; }
+  #fallback { display:none; position:fixed; inset:0; align-items:center; justify-content:center; color:#fff; background:#1d4e89; font-size:20px; text-align:center; padding:20px; }
+  .hud { position:fixed; z-index:3; pointer-events:none; }
+  #res { top:max(8px, env(safe-area-inset-top)); left:50%; transform:translateX(-50%); display:flex; gap:6px; }
+  .chip { display:flex; align-items:center; gap:4px; background:rgba(255,255,255,0.9); border:3px solid #fff; border-radius:18px; padding:3px 10px 3px 6px;
+          font-weight:900; font-size:20px; color:#3a2a12; box-shadow:0 3px 0 rgba(0,0,0,0.18); transition:transform .15s; }
+  .chip .ic { font-size:22px; }
+  .chip.bump { animation:bump .35s; }
+  @keyframes bump { 0%{transform:scale(1)} 40%{transform:scale(1.3)} 100%{transform:scale(1)} }
+  #goal { top:calc(max(8px, env(safe-area-inset-top)) + 46px); left:50%; transform:translateX(-50%); background:rgba(255,214,64,0.95); color:#5a3300; font-weight:900;
+          border-radius:16px; padding:5px 14px; font-size:15px; box-shadow:0 3px 0 rgba(0,0,0,0.15); max-width:92vw; text-align:center; white-space:nowrap; }
+  #goal .en { font-size:11px; opacity:.8; display:block; font-weight:700; }
+  #title { display:none; top:max(8px, env(safe-area-inset-top)); left:max(8px, env(safe-area-inset-left)); background:rgba(255,255,255,0.88); color:#0b6b8f; font-weight:900;
+           border-radius:14px; padding:4px 10px; font-size:14px; box-shadow:0 3px 0 rgba(0,0,0,0.15); }
+  #soundBtn { position:fixed; z-index:5; top:max(8px, env(safe-area-inset-top)); left:max(8px, env(safe-area-inset-left)); width:42px; height:42px; border-radius:50%;
+           border:3px solid #fff; background:rgba(255,255,255,0.88); font-size:20px; box-shadow:0 3px 0 rgba(0,0,0,0.18); touch-action:none; }
+  #toast { position:fixed; z-index:6; left:50%; top:34%; transform:translate(-50%,-50%) scale(.6); padding:10px 22px; border-radius:20px; background:rgba(255,255,255,0.95);
+           color:#d6336c; font-weight:900; font-size:26px; opacity:0; transition:opacity .2s, transform .2s; pointer-events:none; text-align:center; box-shadow:0 4px 0 rgba(0,0,0,0.15); white-space:pre-line; }
+  #toast.show { opacity:1; transform:translate(-50%,-50%) scale(1); }
+  #boost { position:fixed; z-index:3; left:50%; top:24%; transform:translateX(-50%); font-size:22px; font-weight:900; color:#fff; text-shadow:0 2px 4px #e8590c; opacity:0; pointer-events:none; }
+  #boost.show { opacity:1; animation:bob .5s infinite alternate; }
+  @keyframes bob { from{transform:translateX(-50%) translateY(0)} to{transform:translateX(-50%) translateY(-8px)} }
+
+  .tbtn { position:fixed; z-index:4; border:4px solid rgba(255,255,255,0.92); color:#fff; font-weight:900; text-align:center;
+          display:flex; flex-direction:column; align-items:center; justify-content:center; line-height:1.05;
+          touch-action:none; -webkit-touch-callout:none; -webkit-tap-highlight-color:transparent; cursor:pointer;
+          box-shadow:0 5px 0 rgba(0,0,0,0.3), 0 8px 16px rgba(0,0,0,0.2); text-shadow:0 2px 3px rgba(0,0,0,0.4);
+          padding:0; font-family:inherit; }
+  .tbtn .en { font-size:.55em; opacity:.95; letter-spacing:.5px; }
+  .tbtn.pressed { transform:translateY(4px) scale(.96); box-shadow:0 1px 0 rgba(0,0,0,0.3); filter:brightness(1.18); }
+  #dpad { position:fixed; left:max(10px, env(safe-area-inset-left)); bottom:max(12px, env(safe-area-inset-bottom)); width:210px; height:210px; z-index:4; touch-action:none; }
+  #dpad .tbtn { position:absolute; width:68px; height:68px; border-radius:20px; font-size:15px; }
+  #dpad .tbtn .ar { font-size:22px; line-height:1; }
+  #btnUp { left:71px; top:0; background:linear-gradient(#5be36a,#23a83a); }
+  #btnDown { left:71px; bottom:0; background:linear-gradient(#ffb347,#f07c1a); }
+  #btnLeft { left:0; top:71px; background:linear-gradient(#5cc8ff,#1f86d6); }
+  #btnRight { right:0; top:71px; background:linear-gradient(#5cc8ff,#1f86d6); }
+  #btnJump { right:max(14px, env(safe-area-inset-right)); bottom:max(14px, env(safe-area-inset-bottom)); width:118px; height:118px; border-radius:50%; font-size:22px;
+             background:radial-gradient(circle at 35% 30%, #ffe66b, #ff9f1c 70%, #f07800); }
+  #btnAct { right:max(140px, calc(env(safe-area-inset-right) + 126px)); bottom:max(18px, env(safe-area-inset-bottom)); width:92px; height:92px; border-radius:50%; font-size:19px;
+            background:radial-gradient(circle at 35% 30%, #8ef0ff, #2bb8e8 70%, #1480b8); }
+  #btnAct.hot { animation:pulse .7s infinite alternate; border-color:#fff36b; }
+  @keyframes pulse { from{transform:scale(1)} to{transform:scale(1.1)} }
+  #btnAct.pressed { animation:none; }
+  #btnBuild { right:max(22px, env(safe-area-inset-right)); bottom:calc(max(14px, env(safe-area-inset-bottom)) + 130px); width:100px; height:64px; border-radius:20px; font-size:19px;
+              background:linear-gradient(#d9a066,#a05a2c); }
+  #btnRaft { right:max(140px, calc(env(safe-area-inset-right) + 126px)); bottom:calc(max(18px, env(safe-area-inset-bottom)) + 102px); width:92px; height:60px; border-radius:18px; font-size:16px;
+             background:linear-gradient(#7bdff2,#1c9fc4); display:none; }
+  #btnEat { display:none !important; left:max(228px, calc(env(safe-area-inset-left) + 218px)); bottom:max(16px, env(safe-area-inset-bottom)); width:78px; height:60px; border-radius:18px; font-size:15px;
+            background:linear-gradient(#b6f07a,#4caf2a); display:none; }
+  #hint { position:fixed; left:50%; bottom:6px; transform:translateX(-50%); color:#fff; font-size:13px; text-shadow:0 1px 3px #000; pointer-events:none; z-index:3; }
+  body.touch #hint { display:none; }
+
+  #buildMenu, #start, #win { position:fixed; inset:0; z-index:10; display:none; align-items:center; justify-content:center; background:rgba(10,60,110,0.45); touch-action:none; }
+  #buildMenu.show, #start.show, #win.show { display:flex; }
+  .card { background:linear-gradient(#fffbe8,#ffe9b8); border:5px solid #fff; border-radius:26px; padding:14px 16px; width:min(560px, 94vw); max-height:94vh; overflow:auto;
+          box-shadow:0 10px 30px rgba(0,0,0,0.35); color:#5a3300; }
+  .card h2 { margin:0 0 8px; text-align:center; font-size:26px; color:#c2540a; }
+  #buildGrid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .bitem { border:4px solid #fff; border-radius:20px; background:linear-gradient(#8ee3ff,#3aa7e0); color:#fff; padding:8px; font-family:inherit; font-weight:900;
+           display:flex; flex-direction:column; align-items:center; gap:2px; box-shadow:0 5px 0 rgba(0,0,0,0.22); touch-action:none; cursor:pointer; text-shadow:0 2px 2px rgba(0,0,0,0.3); }
+  .bitem .big { font-size:40px; line-height:1.1; }
+  .bitem .nm { font-size:18px; }
+  .bitem .en { font-size:12px; opacity:.9; }
+  .bitem .cost { font-size:15px; background:rgba(0,0,0,0.2); border-radius:12px; padding:2px 8px; margin-top:2px; }
+  .bitem.no { filter:grayscale(.6) brightness(.9); }
+  .bitem.done { background:linear-gradient(#9bf0a8,#39b54a); }
+  .bitem:active { transform:translateY(3px); }
+  #closeBuild { display:block; margin:12px auto 0; border:4px solid #fff; border-radius:18px; background:linear-gradient(#ff8a8a,#e03131); color:#fff; font-weight:900; font-size:20px;
+                padding:8px 30px; font-family:inherit; box-shadow:0 5px 0 rgba(0,0,0,0.22); touch-action:none; }
+  #start .card, #win .card { text-align:center; width:min(460px, 92vw); }
+  #start h1 { font-size:40px; margin:4px 0; color:#0b8f6a; }
+  #start p { font-size:16px; margin:6px 0; font-weight:700; }
+  #playBtn { border:5px solid #fff; border-radius:24px; background:linear-gradient(#7dffb0,#16b364); color:#fff; font-weight:900; font-size:30px; padding:12px 44px; margin-top:8px;
+             font-family:inherit; box-shadow:0 6px 0 rgba(0,0,0,0.25); touch-action:none; text-shadow:0 2px 3px rgba(0,0,0,0.3); }
+  #winBtn { border:5px solid #fff; border-radius:24px; background:linear-gradient(#ffd86b,#ff9f1c); color:#fff; font-weight:900; font-size:24px; padding:10px 34px; margin-top:8px;
+             font-family:inherit; box-shadow:0 6px 0 rgba(0,0,0,0.25); touch-action:none; }
+
+  @media (max-height: 480px) {
+    #dpad { width:168px; height:168px; }
+    #dpad .tbtn { width:54px; height:54px; border-radius:15px; font-size:12px; }
+    #dpad .tbtn .ar { font-size:17px; }
+    #btnUp, #btnDown { left:57px; }
+    #btnLeft, #btnRight { top:57px; }
+    #btnJump { width:96px; height:96px; font-size:18px; }
+    #btnAct { right:max(116px, calc(env(safe-area-inset-right) + 104px)); width:76px; height:76px; font-size:15px; }
+    #btnBuild { bottom:calc(max(10px, env(safe-area-inset-bottom)) + 104px); width:88px; height:52px; font-size:16px; }
+    #btnRaft { right:max(116px, calc(env(safe-area-inset-right) + 104px)); bottom:calc(max(18px, env(safe-area-inset-bottom)) + 84px); width:80px; height:50px; font-size:13px; }
+    #btnEat { display:none !important; left:max(186px, calc(env(safe-area-inset-left) + 176px)); width:66px; height:50px; font-size:13px; }
+    .chip { font-size:16px; padding:1px 8px 1px 4px; } .chip .ic { font-size:18px; }
+    #goal { top:calc(max(8px, env(safe-area-inset-top)) + 38px); font-size:13px; padding:3px 10px; }
+    #goal .en { display:none; }
+    #buildGrid { gap:6px; } .bitem .big { font-size:28px; } .bitem .nm { font-size:15px; } .card { padding:8px 12px; } .card h2 { font-size:20px; margin-bottom:4px; }
+    #closeBuild { margin-top:6px; padding:4px 24px; font-size:17px; }
+    #start h1 { font-size:30px; }
+  }
+  @media (max-width: 420px) and (min-height: 481px) {
+    #btnAct { right:max(12px, env(safe-area-inset-right)); bottom:calc(max(14px, env(safe-area-inset-bottom)) + 128px); }
+    #btnBuild { right:max(14px, env(safe-area-inset-right)); bottom:calc(max(14px, env(safe-area-inset-bottom)) + 230px); }
+    #btnRaft { right:max(116px, calc(env(safe-area-inset-right) + 104px)); bottom:calc(max(14px, env(safe-area-inset-bottom)) + 140px); }
+    #btnEat { display:none !important; left:max(10px, env(safe-area-inset-left)); bottom:calc(max(12px, env(safe-area-inset-bottom)) + 226px); }
+    #title { display:none; }
+  }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="fallback">ไม่สามารถเปิด 3D ได้ (WebGL) / Could not start WebGL.</div>
+
+<div class="hud" id="title">🏝️ เกาะร้าง Island</div>
+<div class="hud" id="res">
+  <div class="chip" id="cWood"><span class="ic">🪵</span><span class="n">0</span></div>
+  <div class="chip" id="cStone"><span class="ic">🪨</span><span class="n">0</span></div>
+  <div class="chip" id="cCoco"><span class="ic">🥥</span><span class="n">0</span></div>
+  <div class="chip" id="cGem"><span class="ic">💎</span><span class="n">0</span></div>
+</div>
+<div class="hud" id="goal"><span id="goalTh">เป้าหมาย: เก็บไม้ 3 ชิ้น สร้างกองไฟ 🔥</span><span class="en" id="goalEn">Goal: Collect 3 wood, build a Campfire</span></div>
+<button id="soundBtn" aria-label="Sound">🔊</button>
+<div id="toast"></div>
+<div id="boost">🥥 เร็วขึ้น! SPEED BOOST!</div>
+
+<div id="dpad">
+  <button class="tbtn" id="btnUp" data-k="f" aria-label="Go forward"><span class="ar">▲</span><span>หน้า</span><span class="en">GO</span></button>
+  <button class="tbtn" id="btnDown" data-k="b" aria-label="Go back"><span class="ar">▼</span><span>หลัง</span><span class="en">BACK</span></button>
+  <button class="tbtn" id="btnLeft" data-k="l" aria-label="Turn left"><span class="ar">◀</span><span>ซ้าย</span><span class="en">LEFT</span></button>
+  <button class="tbtn" id="btnRight" data-k="r" aria-label="Turn right"><span class="ar">▶</span><span>ขวา</span><span class="en">RIGHT</span></button>
+</div>
+<button class="tbtn" id="btnJump" aria-label="Jump"><span>กระโดด</span><span class="en">JUMP</span></button>
+<button class="tbtn" id="btnAct" aria-label="Collect"><span id="actTh">เก็บ</span><span class="en" id="actEn">COLLECT</span></button>
+<button class="tbtn" id="btnBuild" aria-label="Build"><span>🔨 สร้าง</span><span class="en">BUILD</span></button>
+<button class="tbtn" id="btnRaft" aria-label="Raft"><span id="raftTh">ขึ้นแพ</span><span class="en" id="raftEn">BOARD RAFT</span></button>
+<button class="tbtn" id="btnEat" aria-label="Eat coconut"><span>🥥 กิน</span><span class="en">EAT</span></button>
+<div id="hint">WASD / Arrows: move &nbsp;|&nbsp; Space: jump &nbsp;|&nbsp; E: collect &nbsp;|&nbsp; B: build &nbsp;|&nbsp; C: eat coconut &nbsp;|&nbsp; Drag: look around</div>
+
+<div id="buildMenu">
+  <div class="card">
+    <h2>🔨 สร้างของ Build</h2>
+    <div id="buildGrid"></div>
+    <button id="closeBuild">✖ ปิด CLOSE</button>
+  </div>
+</div>
+
+<div id="start" class="show">
+  <div class="card">
+    <div style="font-size:64px; line-height:1">🏝️</div>
+    <h1>เกมเกาะร้าง</h1>
+    <div style="font-weight:900; font-size:18px; color:#0b6b8f">Deserted Island Adventure</div>
+    <p>เก็บไม้ หิน มะพร้าว และสมบัติ แล้วสร้างกองไฟ กระท่อม แพไม้ และหอคอยสัญญาณ!<br>Collect wood, stone, coconuts & treasure, then build!</p>
+    <button id="playBtn">▶ เล่นเลย PLAY</button>
+  </div>
+</div>
+
+<div id="win">
+  <div class="card">
+    <div style="font-size:64px; line-height:1">🎆🗼🎆</div>
+    <h2 style="font-size:32px">เก่งมาก! ช่วยเหลือมาถึงแล้ว!</h2>
+    <div style="font-weight:900; font-size:18px">Amazing! The signal tower is lit — rescue is on the way!</div>
+    <p style="font-weight:700">สำรวจเกาะต่อได้เลย 🌴 Keep exploring the islands!</p>
+    <button id="winBtn">เล่นต่อ KEEP PLAYING</button>
+  </div>
+</div>
+
+<script>
+/* Three.js r160 (MIT License, https://threejs.org) bundled inline so this file works offline */
+__THREE__
+<\/script>
+<script>
+__GAME__
+<\/script>
+</body>
+</html>
